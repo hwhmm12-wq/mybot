@@ -1,4 +1,5 @@
 import os
+import asyncio
 import requests
 from dotenv import load_dotenv
 from telegram import Update
@@ -17,7 +18,7 @@ async def ai_chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     await update.message.reply_text("جالس افكر... 🤔")
     try:
-        url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
+        url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent"
         headers = {"x-goog-api-key": GEMINI_KEY, "Content-Type": "application/json"}
         data = {"contents": [{"parts": [{"text": f"انت بوت هارون، رد بالعربي العامي السعودي، جوابك قصير. سؤال المستخدم: {user_text}"}]}]}
         res = requests.post(url, headers=headers, json=data, timeout=30)
@@ -32,12 +33,18 @@ async def ai_chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
         print("خطأ:", e)
         await update.message.reply_text("صار خطأ، حاول مرة ثانية!")
 
-def main():
+async def main_async():
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, ai_chat))
     print("بوت هارون الذكي شغال...")
-    app.run_polling()
+    await app.initialize()
+    await app.start()
+    await app.updater.start_polling()
+    await asyncio.Event().wait()
+
+def main():
+    asyncio.run(main_async())
 
 if __name__ == "__main__":
     main()
